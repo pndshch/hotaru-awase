@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#06080d">
+<title>ホタルあわせ — Hotaru-Awase / Firefly Sync</title>
+<meta name="description" content="100ぴきの ホタル が ばらばらに ひかっているのに、つないだ しゅんかん から だんだん あいずを あわせて ぜんぶ いっしょに ひかりだす — クラモト同期 を ゆびで さわる、5〜9さい むけ あそびば。">
+<style>
+:root{
+  --bg-0:#03050a;
+  --bg-1:#0a1014;
+  --bg-2:#0e1a14;
+  --ink:#eaffd9;
+  --ink-2:#a8c098;
+  --hot:#d8ff5a;
+  --hot-2:#fff3a3;
+  --rim:rgba(216,255,90,.55);
+  --panel:rgba(10,16,12,.75);
+  --line:rgba(216,255,90,.2);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;background:#000;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Segoe UI",sans-serif;overflow:hidden;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;background:radial-gradient(120% 80% at 50% 0%, #0d1a14 0%, #06080d 55%, #02030a 100%)}
+canvas{display:block;flex:1;width:100%;height:100%;touch-action:none}
+header{display:flex;align-items:center;justify-content:space-between;padding:max(8px,env(safe-area-inset-top)) 12px 6px 14px;font-size:13px;letter-spacing:.04em;color:var(--ink-2);z-index:5}
+header .title{font-weight:600;color:var(--ink);font-size:14px}
+header .title .sub{color:var(--ink-2);font-weight:400;margin-left:6px;font-size:11px}
+.lang-btn{background:transparent;color:var(--ink-2);border:1px solid var(--line);border-radius:14px;font-size:11px;padding:4px 9px;font-family:inherit;cursor:pointer}
+.lang-btn:hover{color:var(--ink)}
+.sync-wrap{position:absolute;top:calc(38px + env(safe-area-inset-top));left:14px;right:14px;z-index:4;pointer-events:none}
+.sync-row{display:flex;align-items:baseline;gap:8px;font-size:11px;color:var(--ink-2);letter-spacing:.04em;text-shadow:0 0 6px #000}
+.sync-row .pct{font-size:22px;font-weight:600;color:var(--hot);font-variant-numeric:tabular-nums;text-shadow:0 0 8px rgba(216,255,90,.6)}
+.sync-bar{margin-top:4px;height:4px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
+.sync-fill{height:100%;width:0%;background:linear-gradient(90deg,#5a3 0%,#cf3 50%,#fff7a3 100%);transition:width .25s ease;box-shadow:0 0 8px var(--rim)}
+.bottom{position:absolute;bottom:0;left:0;right:0;padding:8px 12px max(12px,env(safe-area-inset-bottom)) 12px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:6}
+.toggle{appearance:none;border:none;font-family:inherit;font-size:17px;font-weight:600;letter-spacing:.06em;color:#0a1006;background:linear-gradient(180deg,#dfff5d,#a4d92a);border-radius:999px;padding:14px 36px;cursor:pointer;box-shadow:0 0 18px rgba(216,255,90,.45),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.15);transition:transform .12s ease,box-shadow .25s ease;min-width:200px}
+.toggle:active{transform:scale(.97)}
+.toggle.off{background:linear-gradient(180deg,#222a1c,#161c12);color:var(--ink);box-shadow:0 0 0 rgba(0,0,0,0),inset 0 0 0 1px rgba(216,255,90,.25)}
+.toggle.off::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:rgba(216,255,90,.35);box-shadow:0 0 6px rgba(216,255,90,.4);vertical-align:middle;margin-right:8px;transform:translateY(-1px)}
+.toggle:not(.off)::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff,0 0 14px #fff;vertical-align:middle;margin-right:8px;transform:translateY(-1px);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.mini{appearance:none;background:rgba(10,16,10,.7);border:1px solid var(--line);color:var(--ink);font-family:inherit;font-size:12px;letter-spacing:.04em;padding:7px 12px;border-radius:18px;cursor:pointer;backdrop-filter:blur(6px)}
+.mini:hover{color:var(--hot);border-color:var(--rim)}
+.mini.active{background:rgba(216,255,90,.15);color:var(--hot);border-color:var(--rim)}
+.hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:rgba(234,255,217,.85);font-size:14px;letter-spacing:.06em;text-align:center;pointer-events:none;text-shadow:0 0 12px #000,0 0 4px #000;line-height:1.7;animation:fadehint 8s ease-out forwards;z-index:3;padding:0 24px;max-width:520px}
+.hint b{color:var(--hot)}
+@keyframes fadehint{0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0;visibility:hidden}}
+.fact{position:absolute;left:14px;right:14px;bottom:calc(190px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;color:var(--ink-2);font-size:11.5px;line-height:1.55;letter-spacing:.02em;text-align:center;text-shadow:0 0 10px #000,0 0 4px #000;z-index:2;pointer-events:none;opacity:.78}
+.fact b{color:var(--ink)}
+@media (max-width:600px),(max-height:680px){.fact{display:none}}
+.about-btn{position:absolute;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));background:rgba(10,16,10,.7);border:1px solid var(--line);color:var(--ink-2);width:30px;height:30px;border-radius:50%;font-size:13px;cursor:pointer;z-index:5;backdrop-filter:blur(6px)}
+.about-btn:hover{color:var(--hot)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50;padding:18px}
+.modal.show{display:flex}
+.modal-card{background:linear-gradient(180deg,#0c1610,#06090a);border:1px solid var(--line);border-radius:16px;max-width:540px;width:100%;max-height:80vh;overflow-y:auto;padding:22px;color:var(--ink);font-size:13.5px;line-height:1.7}
+.modal-card h2{margin:0 0 4px;font-size:18px;color:var(--hot)}
+.modal-card h2 .en{color:var(--ink-2);font-size:13px;font-weight:400;margin-left:8px}
+.modal-card p{margin:.5em 0}
+.modal-card .sec-h{color:var(--hot-2);font-weight:600;font-size:13px;margin-top:1.2em;display:block;letter-spacing:.04em}
+.modal-card .formula{display:inline-block;background:rgba(216,255,90,.08);border:1px solid var(--line);padding:2px 8px;border-radius:6px;font-family:ui-monospace,monospace;color:var(--hot);font-size:12px}
+.modal-close{margin-top:14px;width:100%;background:rgba(216,255,90,.15);border:1px solid var(--rim);color:var(--hot);padding:10px;border-radius:10px;font-family:inherit;font-size:13px;cursor:pointer}
+.modal-close:hover{background:rgba(216,255,90,.25)}
+.tree{position:absolute;inset:0;pointer-events:none;z-index:0}
+</style>
+</head>
+<body>
+<header>
+  <div class="title">ホタルあわせ <span class="sub">Hotaru-Awase</span></div>
+  <button class="lang-btn" id="langBtn" aria-label="JP/EN">EN</button>
+</header>
+
+<div class="sync-wrap" aria-hidden="true">
+  <div class="sync-row">
+    <span data-i18n="syncLbl">そろい度</span>
+    <span class="pct" id="syncPct">0%</span>
+  </div>
+  <div class="sync-bar"><div class="sync-fill" id="syncFill"></div></div>
+</div>
+
+<canvas id="cv"></canvas>
+
+<div class="hint" id="hint" data-i18n="hint">
+  100ぴきの ホタルが ばらばらに ひかっています。<br>
+  <b>「つなぐ」</b> を おしてみよう。
+</div>
+
+<div class="fact" id="fact" data-i18n="fact">
+  <b>タイの もり</b>では、ほんとうに 何百ぴき もの ホタル が <b>1本の 木 で いっしょに ひかる</b>。けんきゅう者 は これを <b>「同期 (どうき)」</b> と よぶ。あなたの しんぞう も、1まん の さいぼう が おなじ やりかたで あいずを あわせて うごいているんだ。
+</div>
+
+<button class="about-btn" id="aboutBtn" title="About" aria-label="about">?</button>
+
+<div class="bottom">
+  <div class="row" style="margin-bottom:2px">
+    <button class="mini active" id="modeFly" data-i18n="modeFly">🌳 ホタル</button>
+    <button class="mini" id="modeMet" data-i18n="modeMet">🎵 メトロノーム</button>
+    <button class="mini" id="modeHrt" data-i18n="modeHrt">❤️ しんぞう</button>
+  </div>
+  <button class="toggle off" id="toggle" data-i18n="connect">つなぐ</button>
+  <div class="row">
+    <button class="mini" id="resetBtn" data-i18n="reset">↻ リセット</button>
+    <button class="mini" id="moreBtn" data-i18n="more">+ ふやす</button>
+    <button class="mini" id="strBtn" data-i18n="strong">つなぎ よわい</button>
+  </div>
+</div>
+
+<div class="modal" id="aboutModal">
+  <div class="modal-card" id="aboutContent"></div>
+</div>
+
+<script>
+"use strict";
+
+/* ========================================================================
+   ホタルあわせ — Hotaru-Awase / Firefly Sync
+   Kuramoto coupled-oscillator model for ages 5-9.
+   No libraries. Single page. No data leaves the browser.
+   ======================================================================== */
+
+const I18N = {
+  ja: {
+    title:"ホタルあわせ", sub:"Hotaru-Awase",
+    syncLbl:"そろい度",
+    hint:'100ぴきの ホタルが ばらばらに ひかっています。<br><b>「つなぐ」</b> を おしてみよう。',
+    hintConn:'みて！ ばらばらだったのに、<br>だんだん <b>あいずを あわせて</b> いるよ。',
+    hintMet:'メトロノーム も おなじしくみ。<br><b>「つなぐ」</b> を おすと いっしょに ふれだす。',
+    hintHrt:'しんぞうの さいぼうも こうやって あいずを あわせる。<br><b>「つなぐ」</b> を おしてみて。',
+    fact:'<b>タイの もり</b>では、ほんとうに 何百ぴき もの ホタル が <b>1本の 木 で いっしょに ひかる</b>。けんきゅう者 は これを <b>「同期 (どうき)」</b> と よぶ。あなたの しんぞう も、1まん の さいぼう が おなじ やりかたで あいずを あわせて うごいているんだ。',
+    factMet:'<b>32こ の メトロノーム を ばらばら の リズムで うごかして、ゆれる だい の上に のせる</b>と、ふしぎ と ぜんぶ おなじ リズム に そろう。だい が ほんの すこし ゆれて、メトロノーム が おたがいに あいずを おくり あうから。<b>イケグチ ラボ</b> の ゆうめいな 実験。',
+    factHrt:'<b>あなたの しんぞう</b>は <b>1まん こ の ペースメーカー さいぼう (どうけつ)</b>が おたがいに あいずを おくり あって、<b>1ぷんかん に 60〜80かい いっせいに</b> ふるえて いる。バラバラ に なると、ふせい脈 と いう びょうき に なる。',
+    connect:"つなぐ", disconnect:"はなす",
+    modeFly:"🌳 ホタル", modeMet:"🎵 メトロノーム", modeHrt:"❤️ しんぞう",
+    reset:"↻ リセット", more:"+ ふやす", strong:"つなぎ よわい", strong2:"つなぎ ふつう", strong3:"つなぎ つよい",
+    aboutTitle:"ホタルあわせ について", aboutEN:"About Hotaru-Awase",
+    aboutBody:`
+      <p>100ぴき の ホタル が、 さいしょは <b>ばらばら</b> に ひかっています。 ぜんぶ じぶん の リズム で。 「つなぐ」 を おすと、 ホタル どうし が <b>すぐとなり が ひかった しゅんかん を ちょっと だけ きにする</b> ように なります。 たった それだけで、 30びょう くらい の あいだ に <b>100ぴき ぜんぶ が おなじ あいず</b> で ひかりだします。 これを 大人 は <b>同期 (どうき)</b> と よびます。</p>
+      <span class="sec-h">これは ほんとうの こと？</span>
+      <p>はい。 タイ や マレーシア の もり に いる <b>Pteroptyx malaccae</b> という ホタル は、 1ぽん の 木 に <b>何百ぴき</b> あつまって、 ぜんぶ が <b>1びょう に 1かい</b> いっしょに ぴかっと ひかります。 18せいき の ヨーロッパ の たんけん家 が かいて、 はじめは ウソ と おもわれて いた けれど、 ほんとう でした。</p>
+      <span class="sec-h">どんな しくみ？</span>
+      <p>えらい人 が 「ぜんいん おなじ あいず で！」 と さけんで いる わけ では ありません。 <b>リーダー は いない</b>。 ホタル が それぞれ 「となり が ぴかった なら、 ぼく も ちょっと だけ はやく ぴかろう」 と やるだけ。 これだけ で、 たくさん あつまる と <b>ぜんいん が おのずと そろう</b>。 数学者 の <b>Yoshiki Kuramoto (蔵本由紀)</b> が 1975ねん に この しくみ を しき で 書きました。</p>
+      <span class="sec-h">どこ で つかわれて いる？</span>
+      <p>・<b>あなたの しんぞう</b>: 1まん の さいぼう が こうして あいずを あわせて、 1ぷん に 60〜80かい いっせいに うごく。<br>
+      ・<b>のうみそ の リズム</b>: ねむっている とき の のう波 も、 たくさん の 神けい さいぼう が 同期 して できる。<br>
+      ・<b>てを たたく しゅうかい</b>: コンサート の おわり、 さいしょは ばらばら の はくしゅ が 30びょう くらい で <b>みんな おなじ リズム</b> に なる。<br>
+      ・<b>めす の ホルモン サイクル</b>: なかよし の ともだち の あいだ で 同期 する こと が しられて いる (McClintock 1971)。</p>
+      <span class="sec-h">あそびかた</span>
+      <p>① <b>「つなぐ」</b> で ホタル どうし を つなげる。 ばらばら → そろう。<br>
+      ② <b>「はなす」</b> で つながり を きる。 そろい度 が ゆっくり おちて、 また ばらばら に なる。<br>
+      ③ <b>つよさ</b> ボタン で 「ちょっと きにする」 (よわい) → 「ものすごく きにする」 (つよい) を きりかえ。 つよい ほど はやく そろう。<br>
+      ④ <b>+ ふやす</b> で 50ぴき たす。 1000ぴき まで。<br>
+      ⑤ <b>🎵 メトロノーム</b> や <b>❤️ しんぞう</b> モード も おなじ しくみ で うごいて います。</p>
+      <span class="sec-h">中身 (おとな むけ)</span>
+      <p><span class="formula">dφᵢ/dt = ωᵢ + (K/N) Σⱼ sin(φⱼ − φᵢ)</span> — 蔵本モデル。 各ホタル の しゅうきゃく ωᵢ は 中央値 2.5秒 / 周期、 ばらつき σ ≈ 0.06 rad/s (ガウス)。 K=0 で つながり なし、 K=1.6 で よわく、 K=4 で ふつう、 K=8 で つよく。 そろい度 r = |Σ exp(iφⱼ)| / N。 同期 は K > Kc (約 2σ × 2π) の とき に 起こる 相転移 (phase transition) です。</p>
+      <span class="sec-h">プライバシー</span>
+      <p>マイク・カメラ・サーバー は つかいません。 データ は ブラウザ の 中 だけ。 1まい の HTML、 ライブラリ なし。</p>
+      <span class="sec-h">クレジット</span>
+      <p>もくひょう: 5〜9さい が 「<b>リーダー が いなくても、 みんな で あわせる こと が できる</b>」 を ゆびで さわって しる こと。 ・ Pinda Lab</p>
+    `
+  },
+  en: {
+    title:"Hotaru-Awase", sub:"Firefly Sync",
+    syncLbl:"sync",
+    hint:'100 fireflies, each blinking on its own rhythm.<br>Press <b>"Connect"</b> and watch.',
+    hintConn:'Look! They started out chaotic — now they\'re <b>finding the same beat</b>, on their own.',
+    hintMet:'Metronomes work the same way.<br>Press <b>"Connect"</b> — they\'ll all swing together.',
+    hintHrt:'Your heart cells do this too.<br>Press <b>"Connect"</b> to see.',
+    fact:'In <b>Thai forests</b>, hundreds of <i>Pteroptyx</i> fireflies really do <b>blink in unison on a single tree</b>. Scientists call this <b>synchronization</b>. The 10,000 cells of your heart use the same trick to beat together — once a second, your whole life.',
+    factMet:'<b>Put 32 metronomes ticking out of phase on a freely-swinging board</b> — they will, mysteriously, all fall into the same rhythm. The board wobbles a hair, and that hair is enough for them to send each other tiny nudges. The famous <b>Ikeguchi Lab</b> demonstration.',
+    factHrt:'Your <b>heart</b> is <b>10,000 pacemaker cells (the SA node)</b> nudging each other into agreement, firing <b>60–80 times a minute, together</b>, your whole life. When they stop synchronizing, doctors call it arrhythmia.',
+    connect:"Connect", disconnect:"Release",
+    modeFly:"🌳 Fireflies", modeMet:"🎵 Metronomes", modeHrt:"❤️ Heart cells",
+    reset:"↻ Reset", more:"+ More", strong:"weak link", strong2:"normal link", strong3:"strong link",
+    aboutTitle:"About Hotaru-Awase", aboutEN:"",
+    aboutBody:`
+      <p>100 fireflies, each blinking on its own private rhythm. Tap <b>Connect</b> and each firefly will start <b>paying a tiny bit of attention to its neighbors</b>. Within ~30 seconds, all 100 are pulsing in unison. Grown-ups call this <b>synchronization</b>.</p>
+      <span class="sec-h">Is this real?</span>
+      <p>Yes. <b><i>Pteroptyx malaccae</i></b> fireflies in Thailand and Malaysia gather by the hundreds on a single mangrove tree and flash <b>once per second, all together</b>, for hours. 18th-century European explorers reported this and were dismissed as fanciful. They were right.</p>
+      <span class="sec-h">How does it work?</span>
+      <p>There is <b>no leader</b>. No firefly is in charge. Each firefly just does one tiny thing: "if my neighbor flashed, I'll flash a touch sooner next time." That alone, applied by everyone, is enough for the whole crowd to <b>spontaneously fall into step</b>. The Japanese mathematician <b>Yoshiki Kuramoto</b> wrote down the equation in 1975.</p>
+      <span class="sec-h">Where does this happen?</span>
+      <p>· <b>Your heart</b>: ~10,000 SA-node pacemaker cells synchronize to fire 60–80 times a minute, together, for your whole life.<br>
+      · <b>Your brain</b>: sleep waves and seizures are millions of neurons synchronizing.<br>
+      · <b>Concert applause</b>: random clapping locks into a unison beat in ~30 seconds.<br>
+      · <b>Menstrual cycles</b> have been reported to align in close-knit groups (McClintock, 1971).<br>
+      · <b>Power grids</b>: every alternator on a continent must stay phase-locked or the lights go out.</p>
+      <span class="sec-h">How to play</span>
+      <p>① Tap <b>Connect</b> — fireflies start nudging each other and synchronize.<br>
+      ② Tap <b>Release</b> — the link breaks, they slowly drift apart again.<br>
+      ③ The <b>strength</b> button cycles through weak / normal / strong coupling. Stronger = faster sync.<br>
+      ④ <b>+ More</b> adds 50 fireflies, up to 1000.<br>
+      ⑤ Switch to <b>🎵 Metronomes</b> or <b>❤️ Heart cells</b> — same physics, different costume.</p>
+      <span class="sec-h">Under the hood (for grown-ups)</span>
+      <p><span class="formula">dφᵢ/dt = ωᵢ + (K/N) Σⱼ sin(φⱼ − φᵢ)</span> — Kuramoto's 1975 model. Natural frequencies ωᵢ are Gaussian-distributed around a 2.5-s period (σ ≈ 0.06 rad/s). K is the coupling strength: 0 for "Release", 1.6 / 4 / 8 for the three "Connect" levels. The order parameter <span class="formula">r = |Σ exp(iφⱼ)| / N</span> is shown as the sync %. Synchronization is a phase transition: it appears for K above a critical value Kc ≈ 2σ × 2π.</p>
+      <span class="sec-h">Privacy</span>
+      <p>No microphone, camera, network, or telemetry. One HTML file, no libraries, all computation in your browser.</p>
+      <span class="sec-h">Credits</span>
+      <p>Goal: kids 5–9 directly experience that <b>a crowd can self-organize without anyone in charge</b>. ・ Pinda Lab</p>
+    `
+  }
+};
+
+let lang = (navigator.language||"").toLowerCase().startsWith("ja") ? "ja" : "en";
+function applyLang(){
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll("[data-i18n]")) {
+    const k = el.getAttribute("data-i18n");
+    if (I18N[lang][k] !== undefined) el.innerHTML = I18N[lang][k];
+  }
+  document.getElementById("langBtn").textContent = lang === "ja" ? "EN" : "日本語";
+  applyToggleLabel();
+  applyStrengthLabel();
+  applyFactForMode();
+}
+
+/* ----------------- Canvas + simulation state ----------------- */
+
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d", { alpha: false });
+let DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+let W = 0, H = 0;
+function resize(){
+  const r = cv.getBoundingClientRect();
+  W = Math.max(320, Math.floor(r.width));
+  H = Math.max(320, Math.floor(r.height));
+  cv.width = Math.floor(W*DPR); cv.height = Math.floor(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize", resize, { passive:true });
+
+const STRENGTHS = [1.6, 4.0, 8.0];   // weak / normal / strong (above Kc)
+let strengthIdx = 1;                 // default: normal
+let connected = false;               // K = STRENGTHS[strengthIdx] when true, else 0
+
+let mode = "fly";                    // "fly" | "met" | "hrt"
+
+const N_INIT = 100;
+const N_MAX  = 1000;
+const TARGET_PERIOD = 2.5;           // seconds, average natural period
+const OMEGA0 = 2*Math.PI/TARGET_PERIOD;
+const OMEGA_SIGMA = 0.06;            // rad/s spread (~5% of mean)
+
+// Fireflies / oscillators array.
+// Per-osc state: phase, natural freq, position, velocity (for fireflies).
+const osc = [];
+function gauss(sigma){
+  // Box–Muller
+  let u=0,v=0;
+  while(u===0)u=Math.random();
+  while(v===0)v=Math.random();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)*sigma;
+}
+function makeOsc(){
+  return {
+    phase: Math.random()*Math.PI*2,
+    omega: OMEGA0 + gauss(OMEGA_SIGMA),
+    x: Math.random(), y: Math.random(),     // normalized 0..1
+    vx: (Math.random()-.5)*0.012,
+    vy: (Math.random()-.5)*0.012,
+    flashEnv: 0
+  };
+}
+function reset(n){
+  osc.length = 0;
+  for (let i=0;i<n;i++) osc.push(makeOsc());
+}
+reset(N_INIT);
+
+/* ----------------- Sync metric (Kuramoto order parameter) ----------------- */
+let syncR = 0, syncDisp = 0;
+function updateSync(){
+  let sx=0, sy=0;
+  const N = osc.length;
+  for (let i=0;i<N;i++){
+    sx += Math.cos(osc[i].phase);
+    sy += Math.sin(osc[i].phase);
+  }
+  syncR = Math.sqrt(sx*sx + sy*sy)/N;
+  // Smooth display value
+  syncDisp += (syncR - syncDisp) * 0.15;
+}
+
+/* ----------------- Step ----------------- */
+let last = performance.now();
+function step(now){
+  let dt = (now - last)/1000;
+  if (dt > 0.1) dt = 0.1;       // clamp big gaps
+  last = now;
+  const N = osc.length;
+  const K = connected ? STRENGTHS[strengthIdx] : 0;
+
+  // Mean field (computed once per step) for K * sin(meanPhase - phi_i) shortcut
+  // But the standard form is: dphi/dt = omega + (K/N) Sum_j sin(phi_j - phi_i)
+  //                            = omega + K * Im(<e^{i phi}> * e^{-i phi_i})
+  //                            = omega + K * (sin(meanPhase - phi_i)) * r
+  // We'll use the closed form for speed.
+  let mx=0, my=0;
+  for (let i=0;i<N;i++){ mx += Math.cos(osc[i].phase); my += Math.sin(osc[i].phase); }
+  mx/=N; my/=N;
+  const r = Math.sqrt(mx*mx + my*my);
+  const meanPhase = Math.atan2(my, mx);
+
+  for (let i=0;i<N;i++){
+    const o = osc[i];
+    const drive = K * r * Math.sin(meanPhase - o.phase);
+    o.phase += (o.omega + drive) * dt;
+    if (o.phase > 100) o.phase -= 100;       // keep numerically tame
+    if (o.phase < -100) o.phase += 100;
+
+    // Drift fireflies
+    if (mode === "fly"){
+      o.x += o.vx * dt;
+      o.y += o.vy * dt;
+      // gentle wander
+      o.vx += (Math.random()-.5) * 0.0008;
+      o.vy += (Math.random()-.5) * 0.0008;
+      const speedCap = 0.04;
+      if (o.vx >  speedCap) o.vx =  speedCap;
+      if (o.vx < -speedCap) o.vx = -speedCap;
+      if (o.vy >  speedCap) o.vy =  speedCap;
+      if (o.vy < -speedCap) o.vy = -speedCap;
+      // soft bounds
+      if (o.x < 0.02){ o.x = 0.02; o.vx = Math.abs(o.vx); }
+      if (o.x > 0.98){ o.x = 0.98; o.vx = -Math.abs(o.vx); }
+      if (o.y < 0.05){ o.y = 0.05; o.vy = Math.abs(o.vy); }
+      if (o.y > 0.95){ o.y = 0.95; o.vy = -Math.abs(o.vy); }
+    }
+  }
+
+  updateSync();
+  draw();
+  requestAnimationFrame(step);
+}
+
+/* ----------------- Draw ----------------- */
+
+// Decorative tree silhouettes drawn once on a backing canvas, redrawn on resize.
+let bgCv = null, bgW = 0, bgH = 0;
+function paintBackdrop(){
+  if (bgW === W && bgH === H && bgCv) return;
+  bgCv = document.createElement("canvas");
+  bgCv.width = W; bgCv.height = H;
+  const g = bgCv.getContext("2d");
+  // sky
+  const grd = g.createRadialGradient(W*0.5, H*0.0, 10, W*0.5, H*0.55, Math.max(W,H));
+  grd.addColorStop(0, "#0d1a14");
+  grd.addColorStop(0.6, "#06080d");
+  grd.addColorStop(1, "#02030a");
+  g.fillStyle = grd;
+  g.fillRect(0,0,W,H);
+  // a faint moon
+  const mx = W*0.86, my = H*0.18, mr = Math.min(W,H)*0.05;
+  const mg = g.createRadialGradient(mx,my,1,mx,my,mr*4);
+  mg.addColorStop(0,"rgba(255,250,210,.55)");
+  mg.addColorStop(.18,"rgba(255,250,210,.22)");
+  mg.addColorStop(1,"rgba(255,250,210,0)");
+  g.fillStyle = mg;
+  g.fillRect(0,0,W,H);
+  g.fillStyle = "rgba(255,250,210,.8)";
+  g.beginPath(); g.arc(mx,my,mr,0,Math.PI*2); g.fill();
+
+  // tiny background stars
+  for (let i=0;i<60;i++){
+    g.fillStyle = "rgba(220,255,200,"+(0.04+Math.random()*0.18)+")";
+    const sx = Math.random()*W, sy = Math.random()*H*0.55;
+    const sr = Math.random()*0.9+0.2;
+    g.beginPath(); g.arc(sx,sy,sr,0,Math.PI*2); g.fill();
+  }
+
+  // tree silhouettes (procedural, foreground)
+  function tree(x, baseY, scale, sway){
+    g.save();
+    g.translate(x, baseY);
+    g.fillStyle = "#02050a";
+    // simple recursive trunk
+    function branch(len, w, depth){
+      if (depth > 5 || len < 4) return;
+      g.beginPath();
+      g.moveTo(-w/2, 0); g.lineTo(w/2, 0);
+      g.lineTo(w/3, -len); g.lineTo(-w/3, -len); g.closePath();
+      g.fill();
+      g.save();
+      g.translate(0,-len);
+      g.rotate(-0.4 + sway*0.1);
+      branch(len*0.72, w*0.7, depth+1);
+      g.restore();
+      g.save();
+      g.translate(0,-len);
+      g.rotate(0.4 - sway*0.1);
+      branch(len*0.72, w*0.7, depth+1);
+      g.restore();
+    }
+    g.scale(scale, scale);
+    branch(60, 14, 0);
+    // foliage clouds
+    g.fillStyle = "rgba(0,0,0,.85)";
+    function blob(bx,by,br){ g.beginPath(); g.arc(bx,by,br,0,Math.PI*2); g.fill(); }
+    blob(0,-95,40); blob(-30,-80,30); blob(30,-80,30); blob(-15,-110,28); blob(15,-115,26);
+    g.restore();
+  }
+  // ground line
+  g.fillStyle = "#02040a";
+  g.fillRect(0, H-40, W, 40);
+  tree(W*0.10, H-30, Math.min(W,H)/600 * 0.9, -.2);
+  tree(W*0.32, H-25, Math.min(W,H)/600 * 0.7,  .1);
+  tree(W*0.62, H-30, Math.min(W,H)/600 * 1.0,  .25);
+  tree(W*0.88, H-22, Math.min(W,H)/600 * 0.7, -.15);
+
+  bgW = W; bgH = H;
+}
+
+function drawFireflies(){
+  paintBackdrop();
+  ctx.drawImage(bgCv, 0, 0);
+
+  ctx.globalCompositeOperation = "lighter";
+
+  const N = osc.length;
+  const baseR = Math.min(W, H) * 0.005;     // body radius
+  for (let i=0;i<N;i++){
+    const o = osc[i];
+    // brightness profile: peaked when phase near 0, with tail.
+    const c = Math.cos(o.phase);
+    const peak = c > 0 ? Math.pow(c, 6) : 0;     // sharp pulse
+    o.flashEnv += (peak - o.flashEnv) * 0.25;     // smooth a touch
+    const b = 0.18 + 0.82 * o.flashEnv;            // 0.18..1.0
+
+    const px = o.x * W, py = o.y * H;
+    // outer halo
+    const haloR = baseR * (4 + 12*b);
+    const halo = ctx.createRadialGradient(px,py,0,px,py,haloR);
+    halo.addColorStop(0, "rgba(216,255,90,"+(0.35*b)+")");
+    halo.addColorStop(0.4, "rgba(180,255,80,"+(0.16*b)+")");
+    halo.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(px-haloR, py-haloR, haloR*2, haloR*2);
+    // body
+    ctx.fillStyle = "rgba(255,255,200,"+(0.5+0.5*b)+")";
+    ctx.beginPath();
+    ctx.arc(px, py, baseR*(0.9 + 1.6*b), 0, Math.PI*2);
+    ctx.fill();
+    // hot core
+    ctx.fillStyle = "rgba(255,255,255,"+(0.9*b)+")";
+    ctx.beginPath();
+    ctx.arc(px, py, baseR*0.9, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  ctx.globalCompositeOperation = "source-over";
+}
+
+/* ---------- Metronome mode ---------- */
+function drawMetronomes(){
+  // backdrop: warm wood
+  const grd = ctx.createLinearGradient(0,0,0,H);
+  grd.addColorStop(0,"#1a1410");
+  grd.addColorStop(0.6,"#150f0c");
+  grd.addColorStop(1,"#080606");
+  ctx.fillStyle = grd; ctx.fillRect(0,0,W,H);
+
+  // pick visible count: more on wider screens, but cap so each metronome is readable
+  const N = osc.length;
+  const cap = W < 480 ? 8 : (W < 760 ? 12 : 16);
+  const visible = Math.min(N, cap);
+
+  // "table" wobble — net horizontal phase, drives base shift left/right
+  let netSin = 0;
+  for (let i=0;i<visible;i++) netSin += Math.sin(osc[i].phase);
+  const wob = (netSin / visible) * Math.min(W, H) * 0.012;
+
+  ctx.save();
+  ctx.translate(wob, 0);
+
+  const slotW = W / visible;
+  const armLen = Math.min(slotW * 2.0, H * 0.45);
+  const yBase = H * 0.78;
+  const baseH = Math.max(40, slotW * 0.5);
+
+  // wooden base/board
+  ctx.fillStyle = "#3a2616";
+  ctx.fillRect(-20, yBase, W + 40, baseH);
+  // board highlight
+  const bgrd = ctx.createLinearGradient(0,yBase,0,yBase+baseH);
+  bgrd.addColorStop(0,"rgba(255,200,140,.12)");
+  bgrd.addColorStop(1,"rgba(0,0,0,.3)");
+  ctx.fillStyle = bgrd; ctx.fillRect(-20, yBase, W + 40, baseH);
+  // wood grain dashes
+  ctx.strokeStyle = "rgba(0,0,0,.18)"; ctx.lineWidth = 1;
+  for (let g=0; g<8; g++){
+    const y = yBase + 4 + g*(baseH/9);
+    ctx.beginPath(); ctx.moveTo(-20, y); ctx.lineTo(W+20, y); ctx.stroke();
+  }
+  // rollers under board (so it can wobble)
+  ctx.fillStyle = "#2a1c10";
+  for (let r=0; r<4; r++){
+    const cx = ((W+40)/4)*(r+0.5) - 20;
+    ctx.beginPath(); ctx.arc(cx, yBase + baseH + 6, 6, 0, Math.PI*2); ctx.fill();
+  }
+
+  for (let i=0;i<visible;i++){
+    const o = osc[i];
+    const cx = slotW*(i+0.5);
+    const cy = yBase;
+    const bodyW = slotW * 0.65;
+    const bodyH = armLen * 0.24;
+    // body trapezoid (metronome casing)
+    ctx.fillStyle = "#5a3a1f";
+    ctx.beginPath();
+    ctx.moveTo(cx - bodyW*0.5, cy);
+    ctx.lineTo(cx + bodyW*0.5, cy);
+    ctx.lineTo(cx + bodyW*0.3, cy - bodyH);
+    ctx.lineTo(cx - bodyW*0.3, cy - bodyH);
+    ctx.closePath(); ctx.fill();
+    // body shading
+    ctx.strokeStyle = "rgba(0,0,0,.5)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = "rgba(255,200,140,.08)";
+    ctx.fillRect(cx - bodyW*0.45, cy - bodyH + 4, bodyW*0.9, 3);
+    // pivot
+    ctx.fillStyle = "#d4b878";
+    ctx.beginPath(); ctx.arc(cx, cy - bodyH, slotW*0.04, 0, Math.PI*2); ctx.fill();
+    // arm: angle = A * sin(phase)
+    const A = 0.55;                                  // ~32°
+    const ang = A * Math.sin(o.phase);
+    const pivotY = cy - bodyH;
+    const tipX = cx + Math.sin(ang) * armLen;
+    const tipY = pivotY - Math.cos(ang) * armLen;
+    ctx.strokeStyle = "#e8d8a8";
+    ctx.lineWidth = Math.max(1.8, slotW*0.045);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx, pivotY);
+    ctx.lineTo(tipX, tipY);
+    ctx.stroke();
+    // weight (bob) at top of arm
+    ctx.fillStyle = "#e8d3a0";
+    const bobR = Math.max(5, slotW*0.13);
+    ctx.beginPath(); ctx.arc(tipX, tipY, bobR, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,.5)"; ctx.lineWidth = 1; ctx.stroke();
+    // tick flash at extremes
+    const flash = Math.pow(Math.abs(Math.sin(o.phase)), 14);
+    if (flash > 0.4){
+      ctx.fillStyle = "rgba(255,240,180,"+(flash*0.7)+")";
+      ctx.beginPath(); ctx.arc(tipX, tipY, bobR*1.6, 0, Math.PI*2); ctx.fill();
+    }
+  }
+
+  ctx.restore();
+}
+
+/* ---------- Heart cell mode ---------- */
+function drawHeart(){
+  // dark warm BG
+  const grd = ctx.createRadialGradient(W*0.5, H*0.5, 10, W*0.5, H*0.5, Math.max(W,H));
+  grd.addColorStop(0, "#1a0608");
+  grd.addColorStop(1, "#06030a");
+  ctx.fillStyle = grd; ctx.fillRect(0,0,W,H);
+
+  // grid layout
+  const N = osc.length;
+  const cols = Math.ceil(Math.sqrt(N * (W/H)));
+  const rows = Math.ceil(N / cols);
+  const cellW = W / cols, cellH = H / rows;
+  const r = Math.min(cellW, cellH) * 0.32;
+
+  ctx.globalCompositeOperation = "lighter";
+  for (let i=0;i<N;i++){
+    const o = osc[i];
+    const c = Math.cos(o.phase);
+    const peak = c > 0 ? Math.pow(c, 5) : 0;
+    o.flashEnv += (peak - o.flashEnv) * 0.20;
+    const b = 0.10 + 0.90*o.flashEnv;
+    const cx = (i%cols + 0.5) * cellW;
+    const cy = (Math.floor(i/cols) + 0.5) * cellH;
+
+    // halo
+    const halo = ctx.createRadialGradient(cx,cy,0,cx,cy,r*2.5);
+    halo.addColorStop(0,"rgba(255,80,80,"+(0.45*b)+")");
+    halo.addColorStop(0.5,"rgba(255,40,80,"+(0.2*b)+")");
+    halo.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(cx-r*2.5, cy-r*2.5, r*5, r*5);
+    // body
+    ctx.fillStyle = "rgba(255,140,150,"+(0.4 + 0.55*b)+")";
+    ctx.beginPath(); ctx.arc(cx, cy, r*(0.7+0.5*b), 0, Math.PI*2); ctx.fill();
+    // core
+    ctx.fillStyle = "rgba(255,220,220,"+(0.85*b)+")";
+    ctx.beginPath(); ctx.arc(cx, cy, r*0.55, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalCompositeOperation = "source-over";
+}
+
+function draw(){
+  if (mode === "fly")      drawFireflies();
+  else if (mode === "met") drawMetronomes();
+  else                     drawHeart();
+
+  // sync UI
+  const pct = Math.round(syncDisp * 100);
+  document.getElementById("syncPct").textContent = pct + "%";
+  document.getElementById("syncFill").style.width = pct + "%";
+}
+
+/* ----------------- UI ----------------- */
+const toggleBtn = document.getElementById("toggle");
+const resetBtn = document.getElementById("resetBtn");
+const moreBtn = document.getElementById("moreBtn");
+const strBtn = document.getElementById("strBtn");
+const langBtn = document.getElementById("langBtn");
+const aboutBtn = document.getElementById("aboutBtn");
+const aboutModal = document.getElementById("aboutModal");
+const aboutContent = document.getElementById("aboutContent");
+const hintEl = document.getElementById("hint");
+const factEl = document.getElementById("fact");
+
+const modeFly = document.getElementById("modeFly");
+const modeMet = document.getElementById("modeMet");
+const modeHrt = document.getElementById("modeHrt");
+
+function applyToggleLabel(){
+  toggleBtn.textContent = "";
+  toggleBtn.appendChild(document.createTextNode(connected ? I18N[lang].disconnect : I18N[lang].connect));
+  toggleBtn.classList.toggle("off", !connected);
+}
+function applyStrengthLabel(){
+  const keys = ["strong","strong2","strong3"];
+  strBtn.textContent = I18N[lang][keys[strengthIdx]];
+}
+function applyFactForMode(){
+  if (mode === "fly")      factEl.innerHTML = I18N[lang].fact;
+  else if (mode === "met") factEl.innerHTML = I18N[lang].factMet;
+  else                     factEl.innerHTML = I18N[lang].factHrt;
+}
+function showHint(text){
+  hintEl.innerHTML = text;
+  hintEl.style.animation = "none";
+  // force reflow
+  void hintEl.offsetWidth;
+  hintEl.style.animation = "fadehint 8s ease-out forwards";
+}
+
+toggleBtn.addEventListener("click", () => {
+  connected = !connected;
+  applyToggleLabel();
+  if (connected){
+    if (mode === "fly")      showHint(I18N[lang].hintConn);
+    else if (mode === "met") showHint(I18N[lang].hintMet);
+    else                     showHint(I18N[lang].hintHrt);
+  }
+});
+
+resetBtn.addEventListener("click", () => {
+  for (const o of osc){ o.phase = Math.random()*Math.PI*2; o.flashEnv = 0; }
+});
+moreBtn.addEventListener("click", () => {
+  const add = Math.min(50, N_MAX - osc.length);
+  for (let i=0;i<add;i++) osc.push(makeOsc());
+});
+strBtn.addEventListener("click", () => {
+  strengthIdx = (strengthIdx + 1) % STRENGTHS.length;
+  applyStrengthLabel();
+});
+langBtn.addEventListener("click", () => { lang = lang === "ja" ? "en" : "ja"; applyLang(); });
+
+function setMode(m){
+  mode = m;
+  modeFly.classList.toggle("active", m==="fly");
+  modeMet.classList.toggle("active", m==="met");
+  modeHrt.classList.toggle("active", m==="hrt");
+  applyFactForMode();
+  // metronome view caps usefulness around 24; for fireflies/heart, keep current N
+  if (m === "met" && osc.length < 12){
+    while (osc.length < 12) osc.push(makeOsc());
+  }
+  if (m === "hrt" && osc.length < 80){
+    while (osc.length < 80) osc.push(makeOsc());
+  }
+}
+modeFly.addEventListener("click", () => setMode("fly"));
+modeMet.addEventListener("click", () => setMode("met"));
+modeHrt.addEventListener("click", () => setMode("hrt"));
+
+aboutBtn.addEventListener("click", () => {
+  aboutContent.innerHTML = `<h2>${I18N[lang].aboutTitle}${I18N[lang].aboutEN ? `<span class="en">${I18N[lang].aboutEN}</span>` : ""}</h2>${I18N[lang].aboutBody}<button class="modal-close" id="modalClose">${lang==="ja"?"とじる":"Close"}</button>`;
+  aboutModal.classList.add("show");
+  document.getElementById("modalClose").onclick = () => aboutModal.classList.remove("show");
+});
+aboutModal.addEventListener("click", (e) => { if (e.target === aboutModal) aboutModal.classList.remove("show"); });
+
+// click on canvas to disturb a firefly's phase (fun interaction)
+cv.addEventListener("pointerdown", (e) => {
+  if (mode !== "fly") return;
+  const rect = cv.getBoundingClientRect();
+  const px = (e.clientX - rect.left) / rect.width;
+  const py = (e.clientY - rect.top)  / rect.height;
+  let best = -1, bestD = Infinity;
+  for (let i=0;i<osc.length;i++){
+    const dx = osc[i].x - px, dy = osc[i].y - py;
+    const d = dx*dx + dy*dy;
+    if (d < bestD){ bestD = d; best = i; }
+  }
+  if (best >= 0 && bestD < 0.04){
+    // give it a kick — set phase to flash
+    osc[best].phase = 0;
+  }
+});
+
+resize();
+applyLang();
+applyFactForMode();
+last = performance.now();
+requestAnimationFrame(step);
+</script>
+</body>
+</html>
